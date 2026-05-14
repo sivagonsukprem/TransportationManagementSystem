@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LogisPro ERP — Logistics Management System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  * { font-family: 'Inter', sans-serif; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+  .glass-light { background: rgba(255,255,255,0.08); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.15); }
+  .sidebar-item { transition: all 0.2s ease; border-left: 3px solid transparent; }
+  .sidebar-item:hover { background: rgba(14,165,233,0.1); border-left-color: #0ea5e9; }
+  .sidebar-item.active { background: rgba(14,165,233,0.15); border-left-color: #f97316; color: #f97316; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-card { transition: transform 0.2s, box-shadow 0.2s; }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+  .status-badge { padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .animate-pulse-dot { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+  .map-container { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); position: relative; overflow: hidden; }
+  .map-road { position: absolute; background: rgba(255,255,255,0.1); }
+  .vehicle-dot { position: absolute; width: 12px; height: 12px; border-radius: 50%; animation: moveDot 8s linear infinite; }
+  @keyframes moveDot { 0%{left:10%;top:30%;} 25%{left:40%;top:20%;} 50%{left:70%;top:50%;} 75%{left:85%;top:35%;} 100%{left:10%;top:30%;} }
+  .table-row-hover:hover { background: rgba(14,165,233,0.08); }
+  .btn-primary { background: linear-gradient(135deg, #0ea5e9, #0284c7); transition: all 0.2s; }
+  .btn-primary:hover { background: linear-gradient(135deg, #38bdf8, #0ea5e9); transform: translateY(-1px); }
+  .btn-orange { background: linear-gradient(135deg, #f97316, #ea580c); transition: all 0.2s; }
+  .btn-orange:hover { background: linear-gradient(135deg, #fb923c, #f97316); transform: translateY(-1px); }
+  .notification-dot { width: 8px; height: 8px; background: #f97316; border-radius: 50%; animation: pulse 1.5s infinite; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  input, select, textarea { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); color: #e2e8f0; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #0ea5e9; background: rgba(14,165,233,0.1); }
+  input::placeholder { color: #64748b; }
+  select option { background: #1e293b; color: #e2e8f0; }
+  .progress-bar { height: 6px; border-radius: 3px; background: #1e293b; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  .kanban-col { min-height: 400px; }
+  .drag-card { cursor: grab; transition: transform 0.15s, box-shadow 0.15s; }
+  .drag-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  .timeline-line { position: relative; }
+  .timeline-line::before { content:''; position:absolute; left:15px; top:0; bottom:0; width:2px; background: linear-gradient(to bottom, #0ea5e9, #1e293b); }
+</style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<!-- ==================== LOGIN PAGE ==================== -->
+<div id="loginPage" class="min-h-screen flex items-center justify-center" style="background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 50%, #0a1628 100%);">
+  <div class="absolute inset-0 overflow-hidden">
+    <div class="absolute top-20 left-20 w-96 h-96 rounded-full opacity-10" style="background: radial-gradient(circle, #0ea5e9, transparent);"></div>
+    <div class="absolute bottom-20 right-20 w-80 h-80 rounded-full opacity-10" style="background: radial-gradient(circle, #f97316, transparent);"></div>
+  </div>
+  <div class="relative z-10 w-full max-w-md px-6">
+    <div class="glass-light rounded-2xl p-10 shadow-2xl fade-in">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style="background: linear-gradient(135deg, #0ea5e9, #f97316);">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 8h4l3 3v5h-7V8z"/></svg>
+        </div>
+        <h1 class="text-2xl font-bold text-white">LogisPro ERP</h1>
+        <p class="text-gray-400 text-sm mt-1">Logistics Management System</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-medium text-gray-400 uppercase tracking-wider">Username</label>
+          <input type="text" id="loginUser" placeholder="admin@logispro.th" value="admin@logispro.th" class="w-full mt-1 px-4 py-3 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="text-xs font-medium text-gray-400 uppercase tracking-wider">Password</label>
+          <input type="password" id="loginPass" placeholder="••••••••" value="password" class="w-full mt-1 px-4 py-3 rounded-xl text-sm">
+        </div>
+        <div class="flex items-center justify-between text-sm">
+          <label class="flex items-center gap-2 text-gray-400 cursor-pointer">
+            <input type="checkbox" checked class="rounded"> จดจำการเข้าสู่ระบบ
+          </label>
+          <span class="text-blue-400 hover:text-blue-300 cursor-pointer">ลืมรหัสผ่าน?</span>
+        </div>
+        <button onclick="doLogin()" class="btn-primary w-full py-3 rounded-xl text-white font-semibold text-sm shadow-lg">
+          เข้าสู่ระบบ
+        </button>
+        <div class="grid grid-cols-3 gap-2 pt-2">
+          <button onclick="quickLogin('admin')" class="glass text-xs py-2 rounded-lg text-gray-300 hover:text-white transition">Admin</button>
+          <button onclick="quickLogin('dispatcher')" class="glass text-xs py-2 rounded-lg text-gray-300 hover:text-white transition">Dispatcher</button>
+          <button onclick="quickLogin('accounting')" class="glass text-xs py-2 rounded-lg text-gray-300 hover:text-white transition">Accounting</button>
+        </div>
+      </div>
+    </div>
+    <p class="text-center text-gray-600 text-xs mt-6">© 2024 LogisPro ERP v3.2.1 — Enterprise Edition</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="mainApp" class="hidden flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-60 flex-shrink-0 flex flex-col" style="background: #080e1a; border-right: 1px solid rgba(255,255,255,0.06);">
+    <div class="p-5 border-b border-gray-800">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, #0ea5e9, #f97316);">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 8h4l3 3v5h-7V8z"/></svg>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-white">LogisPro ERP</div>
+          <div class="text-xs text-gray-500">Enterprise v3.2</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+      <div class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-widest">Main</div>
+      <a onclick="showPage('dashboard')" class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm" id="nav-dashboard">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+
+      <div class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-2">Operations</div>
+      <a onclick="showPage('orders')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-orders">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Transport Orders
+      </a>
+      <a onclick="showPage('dispatch')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-dispatch">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/></svg>
+        Dispatch Board
+      </a>
+      <a onclick="showPage('trips')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-trips">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        Trip Schedule
+      </a>
+      <a onclick="showPage('fleet')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-fleet">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 8h4l3 3v5h-7V8z"/></svg>
+        Fleet Management
+        <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-1.5">3</span>
+      </a>
+
+      <div class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-2">Tracking</div>
+      <a onclick="showPage('gps')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-gps">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Live GPS Tracking
+        <span class="ml-auto notification-dot"></span>
+      </a>
+
+      <div class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-2">Commercial</div>
+      <a onclick="showPage('customers')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-customers">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Customers
+      </a>
+      <a onclick="showPage('billing')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-billing">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"/></svg>
+        Billing & Invoices
+        <span class="ml-auto bg-orange-500 text-white text-xs rounded-full px-1.5">4</span>
+      </a>
+
+      <div class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-2">Analytics</div>
+      <a onclick="showPage('reports')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-reports">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Reports & Analytics
+      </a>
+
+      <div class="px-3 py-2 text-xs font-semibold text-gray-600 uppercase tracking-widest mt-2">System</div>
+      <a onclick="showPage('notifications')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-notifications">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        Notifications
+        <span class="ml-auto bg-red-500 text-white text-xs rounded-full px-1.5">7</span>
+      </a>
+      <a onclick="showPage('settings')" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-sm text-gray-400" id="nav-settings">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="p-4 border-t border-gray-800">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-orange-500 flex items-center justify-center text-xs font-bold text-white" id="userAvatar">AD</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium text-white truncate" id="userName">Admin User</div>
+          <div class="text-xs text-gray-500" id="userRole">Administrator</div>
+        </div>
+        <button onclick="doLogout()" class="text-gray-500 hover:text-red-400 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <!-- TOPBAR -->
+    <header class="flex items-center justify-between px-6 py-3 border-b border-gray-800" style="background: #0a0f1e;">
+      <div class="flex items-center gap-4">
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3 top-2.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" placeholder="ค้นหา Order, ทะเบียน, ลูกค้า..." class="pl-9 pr-4 py-2 text-sm rounded-lg w-64" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+        </div>
+        <div class="text-xs text-gray-500" id="currentDateTime"></div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 text-xs text-green-400">
+          <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse-dot"></span>
+          ระบบออนไลน์
+        </div>
+        <button onclick="showPage('notifications')" class="relative p-2 text-gray-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span class="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">7</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PAGES CONTAINER -->
+    <main class="flex-1 overflow-y-auto" style="background: #0d1117;">
+
+<!-- ==================== DASHBOARD PAGE ==================== -->
+<div id="page-dashboard" class="page active p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-xl font-bold text-white">Executive Dashboard</h1>
+      <p class="text-gray-500 text-sm">ภาพรวมการดำเนินงาน — วันที่ 14 พฤษภาคม 2567</p>
+    </div>
+    <div class="flex gap-2">
+      <select class="px-3 py-2 rounded-lg text-sm"><option>วันนี้</option><option>สัปดาห์นี้</option><option>เดือนนี้</option></select>
+      <button onclick="showModal('newOrderModal')" class="btn-orange px-4 py-2 rounded-lg text-sm text-white font-medium">+ สร้าง Order</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+    <div class="kpi-card glass rounded-xl p-4"><div class="flex items-start justify-between mb-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(14,165,233,0.2);"><svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 8h4l3 3v5h-7V8z"/></svg></div><span class="text-xs text-green-400 font-medium">+3 จากเมื่อวาน</span></div><div class="text-2xl font-bold text-white">24</div><div class="text-xs text-gray-500 mt-1">Active Trips</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="flex items-start justify-between mb-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(22,163,74,0.2);"><svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></div><span class="text-xs text-green-400 font-medium">18/22</span></div><div class="text-2xl font-bold text-white">18</div><div class="text-xs text-gray-500 mt-1">ส่งสำเร็จวันนี้</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="flex items-start justify-between mb-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(249,115,22,0.2);"><svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg></div><span class="text-xs text-orange-400 font-medium">รอ Dispatch</span></div><div class="text-2xl font-bold text-white">7</div><div class="text-xs text-gray-500 mt-1">Pending Orders</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="flex items-start justify-between mb-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(139,92,246,0.2);"><svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div><span class="text-xs text-green-400 font-medium">+12%</span></div><div class="text-2xl font-bold text-white">฿2.4M</div><div class="text-xs text-gray-500 mt-1">รายได้เดือนนี้</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="flex items-start justify-between mb-3"><div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background:rgba(16,185,129,0.2);"><svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l4 2"/></svg></div><span class="text-xs text-emerald-400 font-medium">31/40</span></div><div class="text-2xl font-bold text-white">78%</div><div class="text-xs text-gray-500 mt-1">Fleet Utilization</div></div>
+  </div>
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="col-span-2 glass rounded-xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+        <div class="flex items-center gap-2"><span class="notification-dot"></span><span class="text-sm font-semibold text-white">Live Fleet Map</span></div>
+        <div class="flex gap-2 text-xs">
+          <span class="px-2 py-1 rounded-full" style="background:rgba(22,163,74,0.2);color:#4ade80;">● วิ่ง 18</span>
+          <span class="px-2 py-1 rounded-full" style="background:rgba(249,115,22,0.2);color:#fb923c;">● จอด 6</span>
+          <span class="px-2 py-1 rounded-full" style="background:rgba(239,68,68,0.2);color:#f87171;">● ปัญหา 1</span>
+        </div>
+      </div>
+      <div class="map-container" style="height:280px;">
+        <div class="map-road" style="width:80%;height:2px;top:40%;left:10%;transform:rotate(-5deg);"></div>
+        <div class="map-road" style="width:60%;height:2px;top:60%;left:20%;transform:rotate(8deg);"></div>
+        <div class="map-road" style="width:2px;height:70%;top:15%;left:35%;"></div>
+        <div class="map-road" style="width:2px;height:50%;top:20%;left:65%;"></div>
+        <div class="absolute text-xs text-gray-300 font-bold" style="top:15%;left:30%;">🏙️ กรุงเทพฯ</div>
+        <div class="absolute text-xs text-gray-300 font-bold" style="top:50%;left:68%;">🏭 ชลบุรี</div>
+        <div class="absolute text-xs text-gray-400" style="top:65%;left:55%;">ระยอง</div>
+        <div class="absolute text-xs text-gray-400" style="top:25%;left:8%;">นนทบุรี</div>
+        <div class="absolute text-xs text-gray-400" style="top:75%;left:20%;">สมุทรปราการ</div>
+        <div class="absolute text-2xl" style="left:28%;top:30%;animation:moveDot 12s linear infinite;" title="TK-001">🚛</div>
+        <div class="absolute text-2xl" style="left:52%;top:42%;animation:moveDot 9s linear infinite;animation-delay:-3s;" title="TK-002">🚛</div>
+        <div class="absolute text-2xl" style="left:18%;top:52%;animation:moveDot 15s linear infinite;animation-delay:-6s;" title="TK-003">🚛</div>
+        <div class="absolute text-xl" style="left:60%;top:22%;" title="TK-004 จอด">🅿️</div>
+        <div class="absolute bottom-3 left-3 glass text-xs px-3 py-2 rounded-lg"><div class="text-gray-400">อัปเดต: <span class="text-green-400 font-medium">Real-time</span></div></div>
+        <button onclick="showPage('gps')" class="absolute bottom-3 right-3 btn-primary text-xs px-3 py-1.5 rounded-lg text-white">แผนที่เต็ม →</button>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4">
+      <div class="flex items-center justify-between mb-4"><span class="text-sm font-semibold text-white">แจ้งเตือนสำคัญ</span><span class="status-badge" style="background:rgba(239,68,68,0.2);color:#f87171;">7 รายการ</span></div>
+      <div class="space-y-3">
+        <div class="p-3 rounded-lg" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);">
+          <div class="text-xs font-semibold text-red-400">🔴 ประกันหมดอายุแล้ว</div>
+          <div class="text-xs text-gray-300 mt-0.5">ทะเบียน 80-0002</div>
+          <div class="text-xs text-gray-500">หมดเมื่อ 13 วันที่แล้ว</div>
+          <button onclick="showPage('fleet')" class="text-xs text-red-400 hover:text-red-300 mt-1 underline">จัดการ →</button>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.2);">
+          <div class="text-xs font-semibold text-orange-400">🟡 Invoice เกินกำหนด</div>
+          <div class="text-xs text-gray-300 mt-0.5">บ.สยามเทรด จก. — ฿45,000</div>
+          <div class="text-xs text-gray-500">เกิน 14 วัน</div>
+          <button onclick="showPage('billing')" class="text-xs text-orange-400 hover:text-orange-300 mt-1 underline">ดู Invoice →</button>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.2);">
+          <div class="text-xs font-semibold text-orange-400">🟡 ใบขับขี่ใกล้หมด</div>
+          <div class="text-xs text-gray-300 mt-0.5">สมชาย ใจดี — เหลือ 30 วัน</div>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.2);">
+          <div class="text-xs font-semibold text-orange-400">🟡 ACT ใกล้หมดอายุ</div>
+          <div class="text-xs text-gray-300 mt-0.5">ทะเบียน 80-0004 — เหลือ 15 วัน</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="glass rounded-xl p-4"><div class="text-sm font-semibold text-white mb-3">สถานะ Trip วันนี้</div><div style="position:relative;height:160px;"><canvas id="tripDonut"></canvas></div></div>
+    <div class="glass rounded-xl p-4"><div class="text-sm font-semibold text-white mb-3">รายได้รายวัน (7 วัน)</div><div style="position:relative;height:160px;"><canvas id="revenueBar"></canvas></div></div>
+    <div class="glass rounded-xl p-4"><div class="text-sm font-semibold text-white mb-3">Fleet Utilization</div><div style="position:relative;height:160px;"><canvas id="fleetLine"></canvas></div></div>
+  </div>
+  <div class="glass rounded-xl overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-3 border-b border-gray-800">
+      <span class="text-sm font-semibold text-white">Today's Trips</span>
+      <button onclick="showPage('trips')" class="text-xs text-blue-400 hover:text-blue-300">ดูทั้งหมด →</button>
+    </div>
+    <table class="w-full text-sm">
+      <thead><tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800 bg-gray-900/50">
+        <th class="px-5 py-3 text-left">Trip ID</th><th class="px-5 py-3 text-left">ลูกค้า</th><th class="px-5 py-3 text-left">คนขับ / รถ</th><th class="px-5 py-3 text-left">เส้นทาง</th><th class="px-5 py-3 text-left">สถานะ</th><th class="px-5 py-3 text-left">ETA</th><th class="px-5 py-3 text-left">Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="table-row-hover border-b border-gray-800/50 transition"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0234</td><td class="px-5 py-3 text-gray-200">บ.สยามเทรด จก.</td><td class="px-5 py-3"><div class="text-gray-200">สมชาย ใจดี</div><div class="text-xs text-gray-500">TK-001 · 10ล้อ</div></td><td class="px-5 py-3 text-gray-300 text-xs">กรุงเทพฯ → ชลบุรี</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">● กำลังวิ่ง</span></td><td class="px-5 py-3 text-gray-300">14:30</td><td class="px-5 py-3"><button onclick="showPage('gps')" class="text-xs text-blue-400 hover:text-blue-300">ติดตาม</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50 transition"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0235</td><td class="px-5 py-3 text-gray-200">ไทยอุตสาหกรรม</td><td class="px-5 py-3"><div class="text-gray-200">วิชัย สมใจ</div><div class="text-xs text-gray-500">TK-002 · 6ล้อ</div></td><td class="px-5 py-3 text-gray-300 text-xs">กรุงเทพฯ → ระยอง</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(249,115,22,0.2);color:#fb923c;">● จอดรอ</span></td><td class="px-5 py-3 text-gray-300">16:00</td><td class="px-5 py-3"><button onclick="showPage('gps')" class="text-xs text-blue-400 hover:text-blue-300">ติดตาม</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50 transition"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0233</td><td class="px-5 py-3 text-gray-200">ABC Co., Ltd.</td><td class="px-5 py-3"><div class="text-gray-200">ประสิทธิ์ ดีงาม</div><div class="text-xs text-gray-500">TK-003 · หัวลาก</div></td><td class="px-5 py-3 text-gray-300 text-xs">สมุทรปราการ → นครฯ</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.15);color:#4ade80;">✓ สำเร็จ</span></td><td class="px-5 py-3 text-gray-500">Done</td><td class="px-5 py-3"><button onclick="showPage('billing')" class="text-xs text-orange-400 hover:text-orange-300">Invoice</button></td></tr>
+        <tr class="table-row-hover transition"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0236</td><td class="px-5 py-3 text-gray-200">เดลต้า โลจิสติกส์</td><td class="px-5 py-3"><div class="text-gray-200">สุรชัย มั่งมี</div><div class="text-xs text-gray-500">TK-007 · 10ล้อ</div></td><td class="px-5 py-3 text-gray-300 text-xs">กรุงเทพฯ → ขอนแก่น</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(139,92,246,0.2);color:#c084fc;">● จัดแล้ว</span></td><td class="px-5 py-3 text-gray-300">พรุ่งนี้ 08:00</td><td class="px-5 py-3"><button onclick="showPage('dispatch')" class="text-xs text-blue-400 hover:text-blue-300">Dispatch</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<!-- ==================== TRANSPORT ORDERS PAGE ==================== -->
+<div id="page-orders" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Transport Orders</h1><p class="text-gray-500 text-sm">จัดการคำสั่งขนส่งทั้งหมด</p></div>
+    <div class="flex gap-2">
+      <select class="px-3 py-2 rounded-lg text-sm"><option>ทั้งหมด</option><option>วันนี้</option><option>สัปดาห์นี้</option></select>
+      <button onclick="showModal('newOrderModal')" class="btn-orange px-4 py-2 rounded-lg text-sm text-white font-medium">+ สร้าง Order ใหม่</button>
+    </div>
+  </div>
+  <!-- Kanban Board -->
+  <div class="flex gap-4 overflow-x-auto pb-4">
+    <!-- Draft -->
+    <div class="kanban-col flex-shrink-0 w-72">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-gray-400"></div><span class="text-sm font-semibold text-gray-300">Draft</span></div>
+        <span class="text-xs text-gray-500 glass px-2 py-0.5 rounded-full">2</span>
+      </div>
+      <div class="space-y-3">
+        <div class="drag-card glass rounded-xl p-4 border border-gray-700/50">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0089</span>
+            <span class="status-badge" style="background:rgba(100,116,139,0.3);color:#94a3b8;">Draft</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">บ.สยามเทรด จก.</div>
+          <div class="text-xs text-gray-400 mb-3">กรุงเทพฯ → ชลบุรี · 8 ตัน</div>
+          <div class="flex items-center gap-2 text-xs text-gray-500 mb-3">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            14 พ.ค. 2567
+          </div>
+          <div class="flex gap-2">
+            <button onclick="showModal('newOrderModal')" class="flex-1 btn-primary text-xs py-1.5 rounded-lg text-white">ยืนยัน</button>
+            <button class="glass text-xs px-3 py-1.5 rounded-lg text-gray-400">ดู</button>
+          </div>
+        </div>
+        <div class="drag-card glass rounded-xl p-4 border border-gray-700/50">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0090</span>
+            <span class="status-badge" style="background:rgba(100,116,139,0.3);color:#94a3b8;">Draft</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">ไทยอุตสาหกรรม จก.</div>
+          <div class="text-xs text-gray-400 mb-3">กรุงเทพฯ → ระยอง · 12 ตัน</div>
+          <div class="flex items-center gap-2 text-xs text-gray-500 mb-3">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            15 พ.ค. 2567
+          </div>
+          <div class="flex gap-2">
+            <button class="flex-1 btn-primary text-xs py-1.5 rounded-lg text-white">ยืนยัน</button>
+            <button class="glass text-xs px-3 py-1.5 rounded-lg text-gray-400">ดู</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Confirmed -->
+    <div class="kanban-col flex-shrink-0 w-72">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-blue-400"></div><span class="text-sm font-semibold text-gray-300">Confirmed</span></div>
+        <span class="text-xs text-gray-500 glass px-2 py-0.5 rounded-full">3</span>
+      </div>
+      <div class="space-y-3">
+        <div class="drag-card glass rounded-xl p-4 border border-blue-500/20">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0085</span>
+            <span class="status-badge" style="background:rgba(59,130,246,0.2);color:#60a5fa;">Confirmed</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">ABC Co., Ltd.</div>
+          <div class="text-xs text-gray-400 mb-3">สมุทรปราการ → นครราชสีมา · 5 ตัน</div>
+          <div class="text-xs text-gray-500 mb-3">📅 14 พ.ค. 2567 · 10ล้อ</div>
+          <div class="flex gap-2">
+            <button onclick="showPage('dispatch')" class="flex-1 btn-orange text-xs py-1.5 rounded-lg text-white">Dispatch →</button>
+            <button class="glass text-xs px-3 py-1.5 rounded-lg text-gray-400">ดู</button>
+          </div>
+        </div>
+        <div class="drag-card glass rounded-xl p-4 border border-blue-500/20">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0086</span>
+            <span class="status-badge" style="background:rgba(59,130,246,0.2);color:#60a5fa;">Confirmed</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">เดลต้า โลจิสติกส์</div>
+          <div class="text-xs text-gray-400 mb-3">กรุงเทพฯ → เชียงใหม่ · 8 ตัน</div>
+          <div class="text-xs text-gray-500 mb-3">📅 15 พ.ค. 2567 · หัวลาก</div>
+          <div class="flex gap-2">
+            <button onclick="showPage('dispatch')" class="flex-1 btn-orange text-xs py-1.5 rounded-lg text-white">Dispatch →</button>
+            <button class="glass text-xs px-3 py-1.5 rounded-lg text-gray-400">ดู</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Dispatched -->
+    <div class="kanban-col flex-shrink-0 w-72">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-purple-400"></div><span class="text-sm font-semibold text-gray-300">Dispatched</span></div>
+        <span class="text-xs text-gray-500 glass px-2 py-0.5 rounded-full">5</span>
+      </div>
+      <div class="space-y-3">
+        <div class="drag-card glass rounded-xl p-4 border border-purple-500/20">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0082</span>
+            <span class="status-badge" style="background:rgba(139,92,246,0.2);color:#c084fc;">Dispatched</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">สยามซีเมนต์</div>
+          <div class="text-xs text-gray-400 mb-1">กรุงเทพฯ → สระบุรี · 20 ตัน</div>
+          <div class="flex items-center gap-1 text-xs text-gray-500 mb-3"><span class="w-4 h-4 rounded-full bg-gray-700 flex items-center justify-center text-white" style="font-size:9px;">S</span>สมชาย · TK-001</div>
+          <button onclick="showPage('gps')" class="w-full glass text-xs py-1.5 rounded-lg text-blue-400 hover:text-blue-300">ติดตาม GPS →</button>
+        </div>
+      </div>
+    </div>
+    <!-- In Transit -->
+    <div class="kanban-col flex-shrink-0 w-72">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-green-400 animate-pulse-dot"></div><span class="text-sm font-semibold text-gray-300">In Transit</span></div>
+        <span class="text-xs text-gray-500 glass px-2 py-0.5 rounded-full">6</span>
+      </div>
+      <div class="space-y-3">
+        <div class="drag-card glass rounded-xl p-4 border border-green-500/20">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0079</span>
+            <span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">● In Transit</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">กลุ่มเซ็นทรัล</div>
+          <div class="text-xs text-gray-400 mb-1">กรุงเทพฯ → ชลบุรี</div>
+          <div class="text-xs text-green-400 mb-3">ETA: 14:30 (2ชม เหลือ)</div>
+          <div class="progress-bar mb-2"><div class="progress-fill bg-green-500" style="width:65%;"></div></div>
+          <div class="text-xs text-gray-500">65% ของเส้นทาง</div>
+        </div>
+      </div>
+    </div>
+    <!-- Delivered -->
+    <div class="kanban-col flex-shrink-0 w-72">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2"><div class="w-2 h-2 rounded-full bg-emerald-400"></div><span class="text-sm font-semibold text-gray-300">Delivered</span></div>
+        <span class="text-xs text-gray-500 glass px-2 py-0.5 rounded-full">12</span>
+      </div>
+      <div class="space-y-3">
+        <div class="drag-card glass rounded-xl p-4 border border-emerald-500/20">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0075</span>
+            <span class="status-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">✓ Delivered</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">ไทยออยล์</div>
+          <div class="text-xs text-gray-400 mb-3">ระยอง → กรุงเทพฯ · ✓ POD รับแล้ว</div>
+          <button onclick="showPage('billing')" class="w-full btn-orange text-xs py-1.5 rounded-lg text-white">สร้าง Invoice →</button>
+        </div>
+        <div class="drag-card glass rounded-xl p-4 border border-emerald-500/20">
+          <div class="flex items-start justify-between mb-2">
+            <span class="font-mono text-xs text-blue-400">ORD-2024-0074</span>
+            <span class="status-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">✓ Delivered</span>
+          </div>
+          <div class="text-sm font-medium text-white mb-1">บมจ. ปตท.</div>
+          <div class="text-xs text-gray-400 mb-3">นิคมฯ → แหลมฉบัง · ✓ POD รับแล้ว</div>
+          <button onclick="showPage('billing')" class="w-full btn-orange text-xs py-1.5 rounded-lg text-white">สร้าง Invoice →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DISPATCH BOARD PAGE ==================== -->
+<div id="page-dispatch" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Dispatch Board</h1><p class="text-gray-500 text-sm">จัดรถและพนักงานขับรถ</p></div>
+    <div class="flex gap-2 items-center">
+      <button class="glass px-3 py-2 rounded-lg text-sm text-gray-400">◄ เมื่อวาน</button>
+      <button class="btn-primary px-4 py-2 rounded-lg text-sm text-white font-semibold">วันนี้ 14 พ.ค.</button>
+      <button class="glass px-3 py-2 rounded-lg text-sm text-gray-400">พรุ่งนี้ ►</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-4 gap-4">
+    <!-- Pending Orders -->
+    <div class="glass rounded-xl p-4">
+      <div class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-orange-400"></span>รอ Dispatch
+        <span class="ml-auto glass text-xs px-2 py-0.5 rounded-full text-orange-400">5</span>
+      </div>
+      <div class="space-y-3" id="pendingOrders">
+        <div class="drag-card p-3 rounded-lg border border-orange-500/20" style="background:rgba(249,115,22,0.08);">
+          <div class="font-mono text-xs text-blue-400 mb-1">ORD-0089</div>
+          <div class="text-xs font-medium text-white">บ.สยามเทรด</div>
+          <div class="text-xs text-gray-400">กทม → ชลบุรี · 8ตัน</div>
+          <div class="text-xs text-gray-500 mt-1">📅 14 พ.ค. 08:00</div>
+          <div class="text-xs text-gray-500">🚛 ต้องการ: 10ล้อ</div>
+          <button onclick="assignOrder('ORD-0089')" class="mt-2 w-full btn-orange text-xs py-1 rounded text-white">Assign →</button>
+        </div>
+        <div class="drag-card p-3 rounded-lg border border-orange-500/20" style="background:rgba(249,115,22,0.08);">
+          <div class="font-mono text-xs text-blue-400 mb-1">ORD-0090</div>
+          <div class="text-xs font-medium text-white">ไทยอุตสาหกรรม</div>
+          <div class="text-xs text-gray-400">กทม → ระยอง · 12ตัน</div>
+          <div class="text-xs text-gray-500 mt-1">📅 14 พ.ค. 09:00</div>
+          <div class="text-xs text-gray-500">🚛 ต้องการ: หัวลาก</div>
+          <button onclick="assignOrder('ORD-0090')" class="mt-2 w-full btn-orange text-xs py-1 rounded text-white">Assign →</button>
+        </div>
+        <div class="drag-card p-3 rounded-lg border border-orange-500/20" style="background:rgba(249,115,22,0.08);">
+          <div class="font-mono text-xs text-blue-400 mb-1">ORD-0091</div>
+          <div class="text-xs font-medium text-white">เดลต้า โลจิสติกส์</div>
+          <div class="text-xs text-gray-400">กทม → เชียงใหม่ · 6ตัน</div>
+          <div class="text-xs text-gray-500 mt-1">📅 15 พ.ค. 06:00</div>
+          <button onclick="assignOrder('ORD-0091')" class="mt-2 w-full btn-orange text-xs py-1 rounded text-white">Assign →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="col-span-2 glass rounded-xl p-4 overflow-x-auto">
+      <div class="text-sm font-semibold text-white mb-4">Schedule Timeline</div>
+      <div class="space-y-3 min-w-max">
+        <div class="flex items-center gap-2 text-xs text-gray-500 pl-24">
+          <span class="w-16 text-center">06:00</span><span class="w-16 text-center">08:00</span><span class="w-16 text-center">10:00</span><span class="w-16 text-center">12:00</span><span class="w-16 text-center">14:00</span><span class="w-16 text-center">16:00</span><span class="w-16 text-center">18:00</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-20 text-right text-xs text-gray-400 pr-2 flex-shrink-0">TK-001<div class="text-gray-600">สมชาย</div></div>
+          <div class="relative flex-1 h-8 rounded" style="background:rgba(255,255,255,0.03);">
+            <div class="absolute h-full rounded-lg flex items-center px-2 text-xs text-white font-medium" style="left:25%;width:40%;background:linear-gradient(135deg,#0ea5e9,#0284c7);">กทม→ชลบุรี</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-20 text-right text-xs text-gray-400 pr-2 flex-shrink-0">TK-002<div class="text-gray-600">วิชัย</div></div>
+          <div class="relative flex-1 h-8 rounded" style="background:rgba(255,255,255,0.03);">
+            <div class="absolute h-full rounded-lg flex items-center px-2 text-xs text-white font-medium" style="left:37%;width:45%;background:linear-gradient(135deg,#8b5cf6,#7c3aed);">กทม→ระยอง</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-20 text-right text-xs text-gray-400 pr-2 flex-shrink-0">TK-003<div class="text-gray-600">ประสิทธิ์</div></div>
+          <div class="relative flex-1 h-8 rounded" style="background:rgba(255,255,255,0.03);">
+            <div class="absolute h-full rounded-lg flex items-center px-2 text-xs text-white font-medium" style="left:0%;width:30%;background:linear-gradient(135deg,#16a34a,#15803d);">สปก.→นคร</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-20 text-right text-xs text-gray-400 pr-2 flex-shrink-0">TK-004<div class="text-gray-600">สุรชัย</div></div>
+          <div class="relative flex-1 h-8 rounded" style="background:rgba(255,255,255,0.03);">
+            <div class="absolute inset-0 flex items-center justify-center text-xs text-gray-600">ว่าง</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-20 text-right text-xs text-gray-400 pr-2 flex-shrink-0">TK-007<div class="text-gray-600">มานะ</div></div>
+          <div class="relative flex-1 h-8 rounded" style="background:rgba(255,255,255,0.03);">
+            <div class="absolute h-full rounded-lg flex items-center px-2 text-xs text-white font-medium" style="left:55%;width:35%;background:linear-gradient(135deg,#f97316,#ea580c);">กทม→ขก.</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="w-20 text-right text-xs text-gray-400 pr-2 flex-shrink-0">TK-008<div class="text-red-400 text-xs">ซ่อม</div></div>
+          <div class="relative flex-1 h-8 rounded overflow-hidden">
+            <div class="absolute inset-0 flex items-center justify-center text-xs text-red-400/60" style="background:repeating-linear-gradient(45deg,rgba(239,68,68,0.05),rgba(239,68,68,0.05) 10px,transparent 10px,transparent 20px);">🔧 อยู่ระหว่างซ่อมบำรุง</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Available Pool -->
+    <div class="glass rounded-xl p-4">
+      <div class="text-sm font-semibold text-white mb-3">Available Pool</div>
+      <div class="text-xs text-gray-500 mb-3 uppercase tracking-wider">🚛 รถว่าง</div>
+      <div class="space-y-2 mb-4">
+        <div class="p-2.5 rounded-lg border border-green-500/20" style="background:rgba(22,163,74,0.08);">
+          <div class="text-xs font-medium text-green-400">✅ TK-004</div>
+          <div class="text-xs text-gray-400">10ล้อ · 10 ตัน</div>
+        </div>
+        <div class="p-2.5 rounded-lg border border-green-500/20" style="background:rgba(22,163,74,0.08);">
+          <div class="text-xs font-medium text-green-400">✅ TK-006</div>
+          <div class="text-xs text-gray-400">6ล้อ · 5 ตัน</div>
+        </div>
+        <div class="p-2.5 rounded-lg border border-green-500/20" style="background:rgba(22,163,74,0.08);">
+          <div class="text-xs font-medium text-green-400">✅ TK-009</div>
+          <div class="text-xs text-gray-400">หัวลาก · 25 ตัน</div>
+        </div>
+      </div>
+      <div class="text-xs text-gray-500 mb-3 uppercase tracking-wider">👤 คนขับว่าง</div>
+      <div class="space-y-2">
+        <div class="p-2.5 rounded-lg border border-green-500/20" style="background:rgba(22,163,74,0.08);">
+          <div class="text-xs font-medium text-green-400">✅ สุรชัย มั่งมี</div>
+          <div class="text-xs text-gray-400">ใบขับขี่: Valid</div>
+        </div>
+        <div class="p-2.5 rounded-lg border border-green-500/20" style="background:rgba(22,163,74,0.08);">
+          <div class="text-xs font-medium text-green-400">✅ มานะ ขยัน</div>
+          <div class="text-xs text-gray-400">ใบขับขี่: Valid</div>
+        </div>
+        <div class="p-2.5 rounded-lg border border-yellow-500/20" style="background:rgba(234,179,8,0.08);">
+          <div class="text-xs font-medium text-yellow-400">⚠️ สมหมาย ดีใจ</div>
+          <div class="text-xs text-gray-400">ใบขับขี่: หมดใน 15วัน</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ==================== TRIP SCHEDULE PAGE ==================== -->
+<div id="page-trips" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Trip Schedule</h1><p class="text-gray-500 text-sm">ตารางเดินรถทั้งหมด</p></div>
+    <button onclick="showModal('newOrderModal')" class="btn-orange px-4 py-2 rounded-lg text-sm text-white font-medium">+ Trip ใหม่</button>
+  </div>
+  <div class="glass rounded-xl overflow-hidden mb-4">
+    <table class="w-full text-sm">
+      <thead><tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800 bg-gray-900/50">
+        <th class="px-5 py-3 text-left">Trip ID</th><th class="px-5 py-3 text-left">Order</th><th class="px-5 py-3 text-left">ลูกค้า</th><th class="px-5 py-3 text-left">รถ / คนขับ</th><th class="px-5 py-3 text-left">เส้นทาง</th><th class="px-5 py-3 text-left">ออกเดินทาง</th><th class="px-5 py-3 text-left">ETA</th><th class="px-5 py-3 text-left">สถานะ</th><th class="px-5 py-3 text-left">Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0234</td><td class="px-5 py-3 text-xs text-gray-400">ORD-0079</td><td class="px-5 py-3 text-gray-200">บ.สยามเทรด</td><td class="px-5 py-3"><div class="text-gray-200 text-xs">TK-001</div><div class="text-xs text-gray-500">สมชาย ใจดี</div></td><td class="px-5 py-3 text-xs text-gray-300">กรุงเทพฯ → ชลบุรี</td><td class="px-5 py-3 text-xs text-gray-300">08:15</td><td class="px-5 py-3 text-xs text-gray-300">14:30</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">● กำลังวิ่ง</span></td><td class="px-5 py-3"><button onclick="showPage('gps')" class="text-xs text-blue-400">ติดตาม</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0235</td><td class="px-5 py-3 text-xs text-gray-400">ORD-0080</td><td class="px-5 py-3 text-gray-200">ไทยอุตสาหกรรม</td><td class="px-5 py-3"><div class="text-gray-200 text-xs">TK-002</div><div class="text-xs text-gray-500">วิชัย สมใจ</div></td><td class="px-5 py-3 text-xs text-gray-300">กรุงเทพฯ → ระยอง</td><td class="px-5 py-3 text-xs text-gray-300">09:00</td><td class="px-5 py-3 text-xs text-gray-300">16:00</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(249,115,22,0.2);color:#fb923c;">● จอดรอ</span></td><td class="px-5 py-3"><button onclick="showPage('gps')" class="text-xs text-blue-400">ติดตาม</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0233</td><td class="px-5 py-3 text-xs text-gray-400">ORD-0078</td><td class="px-5 py-3 text-gray-200">ABC Co., Ltd.</td><td class="px-5 py-3"><div class="text-gray-200 text-xs">TK-003</div><div class="text-xs text-gray-500">ประสิทธิ์ ดีงาม</div></td><td class="px-5 py-3 text-xs text-gray-300">สมุทรปราการ → นครราชสีมา</td><td class="px-5 py-3 text-xs text-gray-300">06:00</td><td class="px-5 py-3 text-xs text-gray-300">12:30</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(16,185,129,0.2);color:#34d399;">✓ สำเร็จ</span></td><td class="px-5 py-3"><button onclick="showPage('billing')" class="text-xs text-orange-400">Invoice</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0236</td><td class="px-5 py-3 text-xs text-gray-400">ORD-0086</td><td class="px-5 py-3 text-gray-200">เดลต้า โลจิสติกส์</td><td class="px-5 py-3"><div class="text-gray-200 text-xs">TK-007</div><div class="text-xs text-gray-500">มานะ ขยัน</div></td><td class="px-5 py-3 text-xs text-gray-300">กรุงเทพฯ → ขอนแก่น</td><td class="px-5 py-3 text-xs text-gray-300">พรุ่งนี้ 06:00</td><td class="px-5 py-3 text-xs text-gray-300">พรุ่งนี้ 14:00</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(139,92,246,0.2);color:#c084fc;">● กำหนดแล้ว</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400">แก้ไข</button></td></tr>
+        <tr class="table-row-hover"><td class="px-5 py-3 font-mono text-blue-400 text-xs">TRP-0237</td><td class="px-5 py-3 text-xs text-gray-400">ORD-0087</td><td class="px-5 py-3 text-gray-200">สยามซีเมนต์</td><td class="px-5 py-3"><div class="text-gray-200 text-xs">TK-009</div><div class="text-xs text-gray-500">สุรชัย มั่งมี</div></td><td class="px-5 py-3 text-xs text-gray-300">สระบุรี → กรุงเทพฯ</td><td class="px-5 py-3 text-xs text-gray-300">พรุ่งนี้ 08:00</td><td class="px-5 py-3 text-xs text-gray-300">พรุ่งนี้ 12:00</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(139,92,246,0.2);color:#c084fc;">● กำหนดแล้ว</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400">แก้ไข</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== FLEET MANAGEMENT PAGE ==================== -->
+<div id="page-fleet" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Fleet Management</h1><p class="text-gray-500 text-sm">จัดการรถและเอกสาร</p></div>
+    <button class="btn-primary px-4 py-2 rounded-lg text-sm text-white font-medium">+ เพิ่มรถใหม่</button>
+  </div>
+  <!-- Summary -->
+  <div class="grid grid-cols-4 gap-4 mb-6">
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-white">40</div><div class="text-xs text-gray-500 mt-1">รถทั้งหมด</div></div>
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-green-400">31</div><div class="text-xs text-gray-500 mt-1">กำลังใช้งาน</div></div>
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-yellow-400">4</div><div class="text-xs text-gray-500 mt-1">ซ่อมบำรุง</div></div>
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-red-400">3</div><div class="text-xs text-gray-500 mt-1 flex items-center justify-center gap-1">🔴 แจ้งเตือนเอกสาร</div></div>
+  </div>
+  <!-- Alert Banner -->
+  <div class="p-4 rounded-xl mb-6 border" style="background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.3);">
+    <div class="flex items-center gap-3 mb-3">
+      <span class="text-red-400 font-semibold text-sm">⚠️ เอกสารที่ต้องดำเนินการด่วน</span>
+    </div>
+    <div class="grid grid-cols-3 gap-3">
+      <div class="p-3 rounded-lg" style="background:rgba(239,68,68,0.1);">
+        <div class="text-xs font-bold text-red-400">🔴 EXPIRED — ทะเบียน 80-0002</div>
+        <div class="text-xs text-gray-300 mt-1">ประกันภัยภาคสมัครใจ หมดเมื่อ 01/05/67</div>
+        <div class="text-xs text-red-300">ห้ามใช้งานจนกว่าจะต่อ</div>
+      </div>
+      <div class="p-3 rounded-lg" style="background:rgba(249,115,22,0.1);">
+        <div class="text-xs font-bold text-orange-400">🟡 เหลือ 15 วัน — ทะเบียน 80-0004</div>
+        <div class="text-xs text-gray-300 mt-1">ประกันภัย พ.ร.บ. หมด 29/05/67</div>
+        <div class="text-xs text-orange-300">ดำเนินการต่อทันที</div>
+      </div>
+      <div class="p-3 rounded-lg" style="background:rgba(234,179,8,0.1);">
+        <div class="text-xs font-bold text-yellow-400">🟡 เหลือ 30 วัน — ทะเบียน 80-0007</div>
+        <div class="text-xs text-gray-300 mt-1">ภาษีประจำปี หมด 14/06/67</div>
+        <div class="text-xs text-yellow-300">เตรียมต่อภาษีได้เลย</div>
+      </div>
+    </div>
+  </div>
+  <!-- Vehicle Table -->
+  <div class="glass rounded-xl overflow-hidden">
+    <div class="flex items-center gap-3 px-5 py-3 border-b border-gray-800">
+      <input type="text" placeholder="ค้นหาทะเบียน..." class="px-3 py-2 rounded-lg text-sm w-48">
+      <select class="px-3 py-2 rounded-lg text-sm"><option>ประเภทรถทั้งหมด</option><option>10 ล้อ</option><option>6 ล้อ</option><option>หัวลาก</option></select>
+      <select class="px-3 py-2 rounded-lg text-sm"><option>สถานะทั้งหมด</option><option>Active</option><option>ซ่อม</option><option>หยุดใช้</option></select>
+    </div>
+    <table class="w-full text-sm">
+      <thead><tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800 bg-gray-900/50">
+        <th class="px-5 py-3 text-left">ทะเบียน</th><th class="px-5 py-3 text-left">ประเภท</th><th class="px-5 py-3 text-left">บรรทุก</th><th class="px-5 py-3 text-left">สถานะ</th><th class="px-5 py-3 text-left">ประกันสมัครใจ</th><th class="px-5 py-3 text-left">พ.ร.บ.</th><th class="px-5 py-3 text-left">ภาษีรถ</th><th class="px-5 py-3 text-left">Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-semibold text-white">80-0001</td><td class="px-5 py-3 text-gray-300">10 ล้อ Isuzu</td><td class="px-5 py-3 text-gray-300">10 ตัน</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">● Active</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 90 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 45 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 231 วัน</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400 hover:text-blue-300">ดู</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50" style="background:rgba(239,68,68,0.04);"><td class="px-5 py-3 font-semibold text-white">80-0002</td><td class="px-5 py-3 text-gray-300">6 ล้อ</td><td class="px-5 py-3 text-gray-300">5 ตัน</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(239,68,68,0.2);color:#f87171;">🚫 ห้ามใช้</span></td><td class="px-5 py-3"><span class="text-red-400 text-xs font-bold">🔴 EXPIRED</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 20 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 180 วัน</span></td><td class="px-5 py-3"><button class="text-xs text-red-400 font-bold">อัปเดต!</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-semibold text-white">80-0003</td><td class="px-5 py-3 text-gray-300">หัวลาก</td><td class="px-5 py-3 text-gray-300">25 ตัน</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(249,115,22,0.2);color:#fb923c;">🔧 ซ่อม</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 120 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 60 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 150 วัน</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400">ดู</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50" style="background:rgba(249,115,22,0.04);"><td class="px-5 py-3 font-semibold text-white">80-0004</td><td class="px-5 py-3 text-gray-300">10 ล้อ Hino</td><td class="px-5 py-3 text-gray-300">10 ตัน</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">● Active</span></td><td class="px-5 py-3"><span class="text-yellow-400 text-xs font-bold">🟡 15 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 30 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 200 วัน</span></td><td class="px-5 py-3"><button class="text-xs text-orange-400 font-bold">ต่อ!</button></td></tr>
+        <tr class="table-row-hover"><td class="px-5 py-3 font-semibold text-white">80-0007</td><td class="px-5 py-3 text-gray-300">6 ล้อ</td><td class="px-5 py-3 text-gray-300">5 ตัน</td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">● Active</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 80 วัน</span></td><td class="px-5 py-3"><span class="text-green-400 text-xs">✅ 45 วัน</span></td><td class="px-5 py-3"><span class="text-yellow-400 text-xs font-bold">🟡 30 วัน</span></td><td class="px-5 py-3"><button class="text-xs text-orange-400 font-bold">ต่อภาษี</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== GPS TRACKING PAGE ==================== -->
+<div id="page-gps" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div class="flex items-center gap-3">
+      <h1 class="text-xl font-bold text-white">Live GPS Tracking</h1>
+      <span class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium" style="background:rgba(22,163,74,0.2);color:#4ade80;"><span class="notification-dot" style="width:6px;height:6px;"></span>Real-time</span>
+    </div>
+    <div class="flex gap-2">
+      <select class="px-3 py-2 rounded-lg text-sm"><option>รถทั้งหมด (31)</option><option>กำลังวิ่ง (18)</option><option>จอด (6)</option></select>
+      <button class="glass px-3 py-2 rounded-lg text-sm text-gray-300">⚙️ Geofence</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-4 gap-4" style="height:600px;">
+    <!-- MAP AREA -->
+    <div class="col-span-3 glass rounded-xl overflow-hidden" style="height:600px;">
+      <div class="map-container h-full relative">
+        <!-- Roads -->
+        <div class="map-road" style="width:75%;height:3px;top:38%;left:10%;transform:rotate(-3deg);opacity:0.3;"></div>
+        <div class="map-road" style="width:65%;height:3px;top:58%;left:18%;transform:rotate(6deg);opacity:0.3;"></div>
+        <div class="map-road" style="width:3px;height:65%;top:18%;left:32%;opacity:0.3;"></div>
+        <div class="map-road" style="width:3px;height:50%;top:22%;left:62%;opacity:0.3;"></div>
+        <div class="map-road" style="width:40%;height:2px;top:70%;left:5%;transform:rotate(-8deg);opacity:0.2;"></div>
+        <!-- Province Labels -->
+        <div class="absolute text-sm text-white font-bold drop-shadow-lg" style="top:18%;left:28%;">🏙️ กรุงเทพมหานคร</div>
+        <div class="absolute text-xs text-gray-300 font-bold" style="top:52%;left:66%;">🏭 ชลบุรี</div>
+        <div class="absolute text-xs text-gray-300 font-bold" style="top:68%;left:58%;">ระยอง</div>
+        <div class="absolute text-xs text-gray-400" style="top:22%;left:8%;">นนทบุรี</div>
+        <div class="absolute text-xs text-gray-400" style="top:72%;left:18%;">สมุทรปราการ</div>
+        <div class="absolute text-xs text-gray-400" style="top:28%;left:62%;">ฉะเชิงเทรา</div>
+        <!-- Vehicles -->
+        <div class="absolute text-2xl cursor-pointer hover:scale-125 transition-transform" style="left:35%;top:32%;animation:moveDot 12s linear infinite;" title="TK-001 | สมชาย | 75 km/h">
+          🚛<div class="absolute -top-5 left-0 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap font-bold shadow">TK-001 · 75km/h</div>
+        </div>
+        <div class="absolute text-2xl cursor-pointer hover:scale-125 transition-transform" style="left:58%;top:45%;animation:moveDot 9s linear infinite;animation-delay:-4s;" title="TK-002 | วิชัย | 62 km/h">
+          🚛<div class="absolute -top-5 left-0 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap font-bold shadow">TK-002 · 62km/h</div>
+        </div>
+        <div class="absolute text-2xl cursor-pointer" style="left:20%;top:58%;" title="TK-003 | ประสิทธิ์ | จอด">
+          🅿️<div class="absolute -top-5 left-0 bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap font-bold shadow">TK-003 · จอด</div>
+        </div>
+        <div class="absolute text-2xl cursor-pointer hover:scale-125 transition-transform" style="left:45%;top:22%;animation:moveDot 15s linear infinite;animation-delay:-8s;">
+          🚛<div class="absolute -top-5 left-0 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap font-bold shadow">TK-007 · 88km/h</div>
+        </div>
+        <div class="absolute text-xl cursor-pointer" style="left:68%;top:62%;" title="TK-009 | ปัญหา">
+          ⚠️<div class="absolute -top-5 left-0 bg-red-500 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap font-bold shadow">TK-009 · แจ้งปัญหา</div>
+        </div>
+        <!-- Geofence Circle -->
+        <div class="absolute rounded-full border-2 border-dashed border-blue-400/40" style="width:120px;height:120px;left:60%;top:45%;transform:translate(-50%,-50%);"></div>
+        <div class="absolute text-xs text-blue-400/60" style="left:62%;top:37%;">Geofence: แหลมฉบัง</div>
+        <!-- Controls -->
+        <div class="absolute top-4 left-4 flex flex-col gap-2">
+          <button class="glass px-3 py-2 text-sm text-white rounded-lg hover:bg-white/10">🔍+</button>
+          <button class="glass px-3 py-2 text-sm text-white rounded-lg hover:bg-white/10">🔍−</button>
+          <button class="glass px-3 py-2 text-sm text-white rounded-lg hover:bg-white/10">⛶</button>
+        </div>
+        <!-- Bottom Stats -->
+        <div class="absolute bottom-4 left-4 right-4 flex gap-3">
+          <div class="glass px-4 py-2 rounded-xl text-xs flex items-center gap-3">
+            <span class="text-green-400 font-bold">● 18 กำลังวิ่ง</span>
+            <span class="text-orange-400 font-bold">● 6 จอด</span>
+            <span class="text-red-400 font-bold">● 1 ปัญหา</span>
+            <span class="text-gray-500">● 5 ออฟไลน์</span>
+          </div>
+          <div class="glass px-4 py-2 rounded-xl text-xs text-gray-400 ml-auto">อัปเดต: <span class="text-green-400 font-bold" id="gpsTimer">30s</span> ที่แล้ว</div>
+        </div>
+      </div>
+    </div>
+    <!-- Vehicle List Sidebar -->
+    <div class="glass rounded-xl overflow-hidden flex flex-col" style="height:600px;">
+      <div class="px-4 py-3 border-b border-gray-800">
+        <input type="text" placeholder="ค้นหาทะเบียน..." class="w-full px-3 py-2 rounded-lg text-xs">
+      </div>
+      <div class="flex-1 overflow-y-auto p-3 space-y-2">
+        <div class="p-3 rounded-xl border border-green-500/30 cursor-pointer hover:border-green-500/60 transition" style="background:rgba(22,163,74,0.08);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-bold text-white">TK-001</span>
+            <span class="text-xs text-green-400 font-bold">● 75 km/h</span>
+          </div>
+          <div class="text-xs text-gray-400">สมชาย ใจดี</div>
+          <div class="text-xs text-gray-500 mt-1">กทม → ชลบุรี</div>
+          <div class="text-xs text-blue-400 mt-1">ETA: 14:30 น.</div>
+        </div>
+        <div class="p-3 rounded-xl border border-green-500/30 cursor-pointer hover:border-green-500/60 transition" style="background:rgba(22,163,74,0.08);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-bold text-white">TK-002</span>
+            <span class="text-xs text-green-400 font-bold">● 62 km/h</span>
+          </div>
+          <div class="text-xs text-gray-400">วิชัย สมใจ</div>
+          <div class="text-xs text-gray-500 mt-1">กทม → ระยอง</div>
+          <div class="text-xs text-blue-400 mt-1">ETA: 16:00 น.</div>
+        </div>
+        <div class="p-3 rounded-xl border border-orange-500/30 cursor-pointer" style="background:rgba(249,115,22,0.08);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-bold text-white">TK-003</span>
+            <span class="text-xs text-orange-400 font-bold">🅿️ จอด</span>
+          </div>
+          <div class="text-xs text-gray-400">ประสิทธิ์ ดีงาม</div>
+          <div class="text-xs text-gray-500 mt-1">จอดรอสินค้า</div>
+        </div>
+        <div class="p-3 rounded-xl border border-green-500/30 cursor-pointer" style="background:rgba(22,163,74,0.08);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-bold text-white">TK-007</span>
+            <span class="text-xs text-green-400 font-bold">● 88 km/h</span>
+          </div>
+          <div class="text-xs text-gray-400">มานะ ขยัน</div>
+          <div class="text-xs text-gray-500 mt-1">กทม → ขอนแก่น</div>
+        </div>
+        <div class="p-3 rounded-xl border border-red-500/30 cursor-pointer" style="background:rgba(239,68,68,0.08);">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-bold text-white">TK-009</span>
+            <span class="text-xs text-red-400 font-bold">⚠️ ปัญหา</span>
+          </div>
+          <div class="text-xs text-gray-400">สุรชัย มั่งมี</div>
+          <div class="text-xs text-red-400 mt-1">รายงาน: ยางแตก</div>
+          <button class="mt-2 w-full text-xs bg-red-500/20 text-red-400 py-1 rounded border border-red-500/30">ดูรายละเอียด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ==================== CUSTOMERS PAGE ==================== -->
+<div id="page-customers" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Customer Management</h1><p class="text-gray-500 text-sm">จัดการข้อมูลลูกค้าทั้งหมด</p></div>
+    <button class="btn-primary px-4 py-2 rounded-lg text-sm text-white font-medium">+ เพิ่มลูกค้าใหม่</button>
+  </div>
+  <div class="grid grid-cols-4 gap-4 mb-6">
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-white">48</div><div class="text-xs text-gray-500 mt-1">ลูกค้าทั้งหมด</div></div>
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-green-400">35</div><div class="text-xs text-gray-500 mt-1">Active ลูกค้า</div></div>
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-orange-400">฿890K</div><div class="text-xs text-gray-500 mt-1">ยอดค้างชำระ</div></div>
+    <div class="glass rounded-xl p-4 text-center"><div class="text-2xl font-bold text-blue-400">234</div><div class="text-xs text-gray-500 mt-1">งานเดือนนี้</div></div>
+  </div>
+  <div class="glass rounded-xl overflow-hidden">
+    <div class="flex items-center gap-3 px-5 py-3 border-b border-gray-800">
+      <input type="text" placeholder="ค้นหาชื่อบริษัท, เลขภาษี..." class="px-3 py-2 rounded-lg text-sm w-64">
+      <select class="px-3 py-2 rounded-lg text-sm"><option>ลูกค้าทั้งหมด</option><option>Active</option><option>Inactive</option></select>
+    </div>
+    <table class="w-full text-sm">
+      <thead><tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800 bg-gray-900/50">
+        <th class="px-5 py-3 text-left">บริษัท</th><th class="px-5 py-3 text-left">ผู้ติดต่อ</th><th class="px-5 py-3 text-left">เครดิต</th><th class="px-5 py-3 text-left">งานเดือนนี้</th><th class="px-5 py-3 text-left">ค้างชำระ</th><th class="px-5 py-3 text-left">สถานะ</th><th class="px-5 py-3 text-left">Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3"><div class="font-medium text-white">บ.สยามเทรด จก.</div><div class="text-xs text-gray-500">0-1234-56789-01</div></td><td class="px-5 py-3"><div class="text-gray-300 text-xs">สมศรี วงษ์ดี</div><div class="text-xs text-gray-500">081-234-5678</div></td><td class="px-5 py-3 text-gray-300 text-xs">30 วัน</td><td class="px-5 py-3 text-gray-300 text-xs">28 เที่ยว</td><td class="px-5 py-3"><span class="text-red-400 text-xs font-bold">฿45,000</span></td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">Active</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400 hover:text-blue-300">ดู</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3"><div class="font-medium text-white">ไทยอุตสาหกรรม จก.</div><div class="text-xs text-gray-500">0-9876-54321-00</div></td><td class="px-5 py-3"><div class="text-gray-300 text-xs">ปิยะ โชคดี</div><div class="text-xs text-gray-500">089-876-5432</div></td><td class="px-5 py-3 text-gray-300 text-xs">60 วัน</td><td class="px-5 py-3 text-gray-300 text-xs">45 เที่ยว</td><td class="px-5 py-3"><span class="text-orange-400 text-xs">฿120,000</span></td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">Active</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400 hover:text-blue-300">ดู</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3"><div class="font-medium text-white">ABC Co., Ltd.</div><div class="text-xs text-gray-500">0-5555-11111-22</div></td><td class="px-5 py-3"><div class="text-gray-300 text-xs">John Smith</div><div class="text-xs text-gray-500">02-555-1111</div></td><td class="px-5 py-3 text-gray-300 text-xs">เงินสด</td><td class="px-5 py-3 text-gray-300 text-xs">12 เที่ยว</td><td class="px-5 py-3"><span class="text-green-400 text-xs">฿0</span></td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">Active</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400 hover:text-blue-300">ดู</button></td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3"><div class="font-medium text-white">เดลต้า โลจิสติกส์</div><div class="text-xs text-gray-500">0-7777-88888-33</div></td><td class="px-5 py-3"><div class="text-gray-300 text-xs">ดารา สมหวัง</div><div class="text-xs text-gray-500">088-777-8888</div></td><td class="px-5 py-3 text-gray-300 text-xs">30 วัน</td><td class="px-5 py-3 text-gray-300 text-xs">33 เที่ยว</td><td class="px-5 py-3"><span class="text-orange-400 text-xs">฿67,500</span></td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">Active</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400 hover:text-blue-300">ดู</button></td></tr>
+        <tr class="table-row-hover"><td class="px-5 py-3"><div class="font-medium text-white">สยามซีเมนต์</div><div class="text-xs text-gray-500">0-2222-33333-44</div></td><td class="px-5 py-3"><div class="text-gray-300 text-xs">ชัยชนะ ดีมาก</div><div class="text-xs text-gray-500">02-222-3333</div></td><td class="px-5 py-3 text-gray-300 text-xs">45 วัน</td><td class="px-5 py-3 text-gray-300 text-xs">52 เที่ยว</td><td class="px-5 py-3"><span class="text-orange-400 text-xs">฿210,000</span></td><td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">Active</span></td><td class="px-5 py-3"><button class="text-xs text-blue-400 hover:text-blue-300">ดู</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== BILLING & INVOICES PAGE ==================== -->
+<div id="page-billing" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Billing & Invoices</h1><p class="text-gray-500 text-sm">จัดการ Invoice และการชำระเงิน</p></div>
+    <button onclick="showModal('newInvoiceModal')" class="btn-orange px-4 py-2 rounded-lg text-sm text-white font-medium">+ สร้าง Invoice</button>
+  </div>
+  <div class="grid grid-cols-4 gap-4 mb-6">
+    <div class="kpi-card glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">ยอดรวมเดือนนี้</div><div class="text-xl font-bold text-white">฿2,450,000</div><div class="text-xs text-gray-500 mt-1">45 ใบแจ้งหนี้</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">รอชำระ</div><div class="text-xl font-bold text-yellow-400">฿890,000</div><div class="text-xs text-gray-500 mt-1">18 ใบ</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-400 animate-pulse-dot"></span>เกินกำหนด</div><div class="text-xl font-bold text-red-400">฿145,000</div><div class="text-xs text-gray-500 mt-1">4 ใบ</div></div>
+    <div class="kpi-card glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">รับแล้วเดือนนี้</div><div class="text-xl font-bold text-green-400">฿1,560,000</div><div class="text-xs text-gray-500 mt-1">27 ใบ</div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-4 glass rounded-xl p-1 w-fit">
+    <button onclick="setBillingTab('all')" id="tab-all" class="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white transition">ทั้งหมด (45)</button>
+    <button onclick="setBillingTab('pending')" id="tab-pending" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition">รอชำระ (18)</button>
+    <button onclick="setBillingTab('overdue')" id="tab-overdue" class="px-4 py-2 rounded-lg text-sm font-medium text-red-400 hover:text-red-300 transition">เกินกำหนด 🔴 (4)</button>
+    <button onclick="setBillingTab('paid')" id="tab-paid" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white transition">ชำระแล้ว (27)</button>
+  </div>
+
+  <div class="glass rounded-xl overflow-hidden">
+    <table class="w-full text-sm">
+      <thead><tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800 bg-gray-900/50">
+        <th class="px-5 py-3 text-left">เลข Invoice</th><th class="px-5 py-3 text-left">ลูกค้า</th><th class="px-5 py-3 text-left">Trip</th><th class="px-5 py-3 text-left">วันที่ออก</th><th class="px-5 py-3 text-left">ครบกำหนด</th><th class="px-5 py-3 text-left">ยอดเงิน</th><th class="px-5 py-3 text-left">สถานะ</th><th class="px-5 py-3 text-left">Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="table-row-hover border-b border-gray-800/50" style="background:rgba(239,68,68,0.03);">
+          <td class="px-5 py-3 font-mono text-blue-400 text-xs">INV-2024-0085</td>
+          <td class="px-5 py-3 text-gray-200">บ.สยามเทรด จก.</td>
+          <td class="px-5 py-3 text-xs text-gray-400">TRP-0230</td>
+          <td class="px-5 py-3 text-xs text-gray-300">01 พ.ค. 67</td>
+          <td class="px-5 py-3 text-xs text-red-400 font-bold">01 พ.ค. 67 🔴</td>
+          <td class="px-5 py-3 font-semibold text-white">฿15,000</td>
+          <td class="px-5 py-3"><span class="status-badge" style="background:rgba(239,68,68,0.2);color:#f87171;">เกิน 13วัน</span></td>
+          <td class="px-5 py-3 flex gap-2">
+            <button onclick="showModal('paymentModal')" class="text-xs btn-orange px-2 py-1 rounded text-white">รับชำระ</button>
+            <button class="text-xs text-blue-400">PDF</button>
+          </td>
+        </tr>
+        <tr class="table-row-hover border-b border-gray-800/50">
+          <td class="px-5 py-3 font-mono text-blue-400 text-xs">INV-2024-0088</td>
+          <td class="px-5 py-3 text-gray-200">ไทยอุตสาหกรรม</td>
+          <td class="px-5 py-3 text-xs text-gray-400">TRP-0231</td>
+          <td class="px-5 py-3 text-xs text-gray-300">10 พ.ค. 67</td>
+          <td class="px-5 py-3 text-xs text-gray-300">10 มิ.ย. 67</td>
+          <td class="px-5 py-3 font-semibold text-white">฿24,000</td>
+          <td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">✓ ชำระแล้ว</span></td>
+          <td class="px-5 py-3"><button class="text-xs text-blue-400">PDF</button></td>
+        </tr>
+        <tr class="table-row-hover border-b border-gray-800/50">
+          <td class="px-5 py-3 font-mono text-blue-400 text-xs">INV-2024-0089</td>
+          <td class="px-5 py-3 text-gray-200">บ.สยามเทรด จก.</td>
+          <td class="px-5 py-3 text-xs text-gray-400">TRP-0234</td>
+          <td class="px-5 py-3 text-xs text-gray-300">14 พ.ค. 67</td>
+          <td class="px-5 py-3 text-xs text-gray-300">14 มิ.ย. 67</td>
+          <td class="px-5 py-3 font-semibold text-white">฿9,095</td>
+          <td class="px-5 py-3"><span class="status-badge" style="background:rgba(234,179,8,0.2);color:#fbbf24;">รอชำระ</span></td>
+          <td class="px-5 py-3 flex gap-2">
+            <button onclick="showModal('paymentModal')" class="text-xs btn-orange px-2 py-1 rounded text-white">รับชำระ</button>
+            <button class="text-xs text-blue-400">PDF</button>
+          </td>
+        </tr>
+        <tr class="table-row-hover border-b border-gray-800/50">
+          <td class="px-5 py-3 font-mono text-blue-400 text-xs">INV-2024-0090</td>
+          <td class="px-5 py-3 text-gray-200">เดลต้า โลจิสติกส์</td>
+          <td class="px-5 py-3 text-xs text-gray-400">TRP-0232</td>
+          <td class="px-5 py-3 text-xs text-gray-300">12 พ.ค. 67</td>
+          <td class="px-5 py-3 text-xs text-gray-300">12 มิ.ย. 67</td>
+          <td class="px-5 py-3 font-semibold text-white">฿67,500</td>
+          <td class="px-5 py-3"><span class="status-badge" style="background:rgba(234,179,8,0.2);color:#fbbf24;">รอชำระ</span></td>
+          <td class="px-5 py-3 flex gap-2">
+            <button onclick="showModal('paymentModal')" class="text-xs btn-orange px-2 py-1 rounded text-white">รับชำระ</button>
+            <button class="text-xs text-blue-400">PDF</button>
+          </td>
+        </tr>
+        <tr class="table-row-hover">
+          <td class="px-5 py-3 font-mono text-blue-400 text-xs">INV-2024-0091</td>
+          <td class="px-5 py-3 text-gray-200">ABC Co., Ltd.</td>
+          <td class="px-5 py-3 text-xs text-gray-400">TRP-0233</td>
+          <td class="px-5 py-3 text-xs text-gray-300">14 พ.ค. 67</td>
+          <td class="px-5 py-3 text-xs text-gray-300">เงินสด</td>
+          <td class="px-5 py-3 font-semibold text-white">฿32,100</td>
+          <td class="px-5 py-3"><span class="status-badge" style="background:rgba(22,163,74,0.2);color:#4ade80;">✓ ชำระแล้ว</span></td>
+          <td class="px-5 py-3"><button class="text-xs text-blue-400">PDF</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== REPORTS PAGE ==================== -->
+<div id="page-reports" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Reports & Analytics</h1><p class="text-gray-500 text-sm">วิเคราะห์ข้อมูลการดำเนินงาน</p></div>
+    <div class="flex gap-2">
+      <select class="px-3 py-2 rounded-lg text-sm"><option>เดือนนี้</option><option>เดือนที่แล้ว</option><option>ไตรมาสนี้</option></select>
+      <button class="glass px-4 py-2 rounded-lg text-sm text-gray-300">📥 Export Excel</button>
+      <button class="glass px-4 py-2 rounded-lg text-sm text-gray-300">📊 Export PDF</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-4 gap-4 mb-6">
+    <div class="glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">เที่ยววิ่งทั้งหมด</div><div class="text-2xl font-bold text-white">234</div><div class="text-xs text-green-400 mt-1">▲ +8% vs เดือนที่แล้ว</div></div>
+    <div class="glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">ส่งสำเร็จ</div><div class="text-2xl font-bold text-green-400">228 (97.4%)</div><div class="text-xs text-green-400 mt-1">▲ +2%</div></div>
+    <div class="glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">ตรงเวลา</div><div class="text-2xl font-bold text-blue-400">195 (83.3%)</div><div class="text-xs text-red-400 mt-1">▼ -1%</div></div>
+    <div class="glass rounded-xl p-4"><div class="text-xs text-gray-500 mb-1">ระยะทางรวม</div><div class="text-2xl font-bold text-purple-400">48,250 กม.</div><div class="text-xs text-green-400 mt-1">▲ +5%</div></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4 mb-4">
+    <div class="glass rounded-xl p-4"><div class="text-sm font-semibold text-white mb-3">รายได้รายวัน — พฤษภาคม 2567</div><div style="position:relative;height:180px;"><canvas id="monthlyRevenue"></canvas></div></div>
+    <div class="glass rounded-xl p-4"><div class="text-sm font-semibold text-white mb-3">Trip Status Overview</div><div style="position:relative;height:180px;"><canvas id="statusOverview"></canvas></div></div>
+  </div>
+  <div class="glass rounded-xl overflow-hidden">
+    <div class="px-5 py-3 border-b border-gray-800 text-sm font-semibold text-white">Top Vehicles by Utilization</div>
+    <table class="w-full text-sm">
+      <thead><tr class="text-xs text-gray-500 uppercase tracking-wider border-b border-gray-800 bg-gray-900/50">
+        <th class="px-5 py-3 text-left">ทะเบียน</th><th class="px-5 py-3 text-left">คนขับ</th><th class="px-5 py-3 text-left">เที่ยววิ่ง</th><th class="px-5 py-3 text-left">ระยะทาง</th><th class="px-5 py-3 text-left">Utilization</th><th class="px-5 py-3 text-left">รายได้</th>
+      </tr></thead>
+      <tbody>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-semibold text-white">TK-001</td><td class="px-5 py-3 text-gray-300">สมชาย ใจดี</td><td class="px-5 py-3 text-gray-300">28 เที่ยว</td><td class="px-5 py-3 text-gray-300">4,200 กม.</td><td class="px-5 py-3"><div class="flex items-center gap-2"><div class="progress-bar w-24"><div class="progress-fill bg-blue-500" style="width:93%;"></div></div><span class="text-xs text-blue-400">93%</span></div></td><td class="px-5 py-3 text-green-400 font-semibold">฿280,000</td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-semibold text-white">TK-002</td><td class="px-5 py-3 text-gray-300">วิชัย สมใจ</td><td class="px-5 py-3 text-gray-300">25 เที่ยว</td><td class="px-5 py-3 text-gray-300">3,800 กม.</td><td class="px-5 py-3"><div class="flex items-center gap-2"><div class="progress-bar w-24"><div class="progress-fill bg-blue-500" style="width:83%;"></div></div><span class="text-xs text-blue-400">83%</span></div></td><td class="px-5 py-3 text-green-400 font-semibold">฿240,000</td></tr>
+        <tr class="table-row-hover border-b border-gray-800/50"><td class="px-5 py-3 font-semibold text-white">TK-007</td><td class="px-5 py-3 text-gray-300">มานะ ขยัน</td><td class="px-5 py-3 text-gray-300">22 เที่ยว</td><td class="px-5 py-3 text-gray-300">3,200 กม.</td><td class="px-5 py-3"><div class="flex items-center gap-2"><div class="progress-bar w-24"><div class="progress-fill bg-purple-500" style="width:73%;"></div></div><span class="text-xs text-purple-400">73%</span></div></td><td class="px-5 py-3 text-green-400 font-semibold">฿195,000</td></tr>
+        <tr class="table-row-hover"><td class="px-5 py-3 font-semibold text-white">TK-009</td><td class="px-5 py-3 text-gray-300">สุรชัย มั่งมี</td><td class="px-5 py-3 text-gray-300">19 เที่ยว</td><td class="px-5 py-3 text-gray-300">2,900 กม.</td><td class="px-5 py-3"><div class="flex items-center gap-2"><div class="progress-bar w-24"><div class="progress-fill bg-yellow-500" style="width:63%;"></div></div><span class="text-xs text-yellow-400">63%</span></div></td><td class="px-5 py-3 text-green-400 font-semibold">฿168,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<!-- ==================== NOTIFICATIONS PAGE ==================== -->
+<div id="page-notifications" class="page p-6 fade-in">
+  <div class="flex items-center justify-between mb-6">
+    <div><h1 class="text-xl font-bold text-white">Notification Center</h1><p class="text-gray-500 text-sm">การแจ้งเตือนทั้งหมด</p></div>
+    <button class="glass px-4 py-2 rounded-lg text-sm text-gray-300 hover:text-white">อ่านทั้งหมด</button>
+  </div>
+  <div class="space-y-3 max-w-3xl">
+    <div class="glass rounded-xl p-4 border-l-4 border-red-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(239,68,68,0.2);">🔴</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">ประกันภัยหมดอายุแล้ว — ทะเบียน 80-0002</div>
+            <span class="text-xs text-gray-500 ml-4">13 วันที่แล้ว</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">ประกันภัยภาคสมัครใจหมดอายุเมื่อ 01/05/2567 กรุณาต่อประกันก่อนนำรถออกใช้งาน</div>
+          <div class="flex gap-2 mt-2">
+            <button onclick="showPage('fleet')" class="text-xs btn-primary px-3 py-1 rounded text-white">จัดการ →</button>
+            <button class="text-xs glass px-3 py-1 rounded text-gray-400">ปิด</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 border-l-4 border-red-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(239,68,68,0.2);">⚠️</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">Invoice เกินกำหนด — บ.สยามเทรด</div>
+            <span class="text-xs text-gray-500 ml-4">วันนี้</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">INV-2024-0085 ยอด ฿15,000 เกินกำหนดชำระ 13 วัน ติดต่อลูกค้าด่วน</div>
+          <div class="flex gap-2 mt-2">
+            <button onclick="showPage('billing')" class="text-xs btn-orange px-3 py-1 rounded text-white">ดู Invoice →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 border-l-4 border-orange-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(249,115,22,0.2);">🟡</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">ACT ใกล้หมดอายุ — ทะเบียน 80-0004</div>
+            <span class="text-xs text-gray-500 ml-4">วันนี้</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">ประกันภัย พ.ร.บ. จะหมดอายุในอีก 15 วัน (29/05/2567) กรุณาต่ออายุ</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 border-l-4 border-orange-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(249,115,22,0.2);">👤</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">ใบขับขี่ใกล้หมดอายุ — สมชาย ใจดี</div>
+            <span class="text-xs text-gray-500 ml-4">เมื่อวาน</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">ใบขับขี่รถบรรทุกจะหมดอายุในอีก 30 วัน กรุณาแจ้งพนักงานต่ออายุ</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 border-l-4 border-blue-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(59,130,246,0.2);">🚛</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">Trip TRP-0234 ออกเดินทางแล้ว</div>
+            <span class="text-xs text-gray-500 ml-4">08:15 น.</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">สมชาย ใจดี กด "เริ่มงาน" — กรุงเทพฯ → ชลบุรี ETA 14:30 น.</div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 border-l-4 border-green-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(22,163,74,0.2);">✅</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">Trip TRP-0233 ส่งสำเร็จแล้ว</div>
+            <span class="text-xs text-gray-500 ml-4">12:45 น.</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">ประสิทธิ์ ดีงาม รับลายเซ็น POD เรียบร้อย — สมุทรปราการ → นครราชสีมา</div>
+          <div class="flex gap-2 mt-2">
+            <button onclick="showPage('billing')" class="text-xs btn-orange px-3 py-1 rounded text-white">สร้าง Invoice →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="glass rounded-xl p-4 border-l-4 border-yellow-500">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:rgba(234,179,8,0.2);">🔧</div>
+        <div class="flex-1">
+          <div class="flex items-start justify-between">
+            <div class="text-sm font-semibold text-white">TK-009 รายงานปัญหา — ยางแตก</div>
+            <span class="text-xs text-gray-500 ml-4">13:20 น.</span>
+          </div>
+          <div class="text-xs text-gray-400 mt-1">สุรชัย มั่งมี รายงาน: ยางแตก บน ถนนมิตรภาพ กม.120 กำลังรอช่าง</div>
+          <button onclick="showPage('gps')" class="text-xs text-blue-400 mt-1 underline">ดูตำแหน่ง GPS →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SETTINGS PAGE ==================== -->
+<div id="page-settings" class="page p-6 fade-in">
+  <div class="mb-6"><h1 class="text-xl font-bold text-white">Settings</h1><p class="text-gray-500 text-sm">ตั้งค่าระบบ</p></div>
+  <div class="grid grid-cols-3 gap-6">
+    <div class="col-span-1">
+      <div class="glass rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-gray-800 text-sm font-semibold text-white">เมนูตั้งค่า</div>
+        <div class="p-2 space-y-1">
+          <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-blue-400 font-medium" style="background:rgba(14,165,233,0.1);">👤 ข้อมูลบริษัท</button>
+          <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">🔔 การแจ้งเตือน</button>
+          <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">👥 จัดการผู้ใช้</button>
+          <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">💰 ตั้งค่าราคา</button>
+          <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">📍 Geofence Zone</button>
+          <button class="w-full text-left px-3 py-2.5 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5 transition">🔗 API Integration</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-span-2 space-y-4">
+      <div class="glass rounded-xl p-6">
+        <div class="text-sm font-semibold text-white mb-4">ข้อมูลบริษัท</div>
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="text-xs text-gray-500 mb-1 block">ชื่อบริษัท</label><input class="w-full px-3 py-2 rounded-lg text-sm" value="บ.โลจิสโปร จก."></div>
+          <div><label class="text-xs text-gray-500 mb-1 block">เลขภาษี</label><input class="w-full px-3 py-2 rounded-lg text-sm" value="0-1234-56789-01"></div>
+          <div><label class="text-xs text-gray-500 mb-1 block">ที่อยู่</label><input class="w-full px-3 py-2 rounded-lg text-sm" value="123 ถ.พระราม 9 กรุงเทพฯ"></div>
+          <div><label class="text-xs text-gray-500 mb-1 block">โทรศัพท์</label><input class="w-full px-3 py-2 rounded-lg text-sm" value="02-123-4567"></div>
+        </div>
+        <button class="btn-primary mt-4 px-4 py-2 rounded-lg text-sm text-white">บันทึก</button>
+      </div>
+      <div class="glass rounded-xl p-6">
+        <div class="text-sm font-semibold text-white mb-4">การแจ้งเตือนอัตโนมัติ</div>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div><div class="text-sm text-gray-200">แจ้งเตือนประกันหมดอายุ</div><div class="text-xs text-gray-500">ล่วงหน้ากี่วัน</div></div>
+            <div class="flex items-center gap-2"><input class="w-16 px-2 py-1 rounded text-sm text-center" value="60"><span class="text-xs text-gray-500">วัน</span><label class="relative inline-flex cursor-pointer"><input type="checkbox" checked class="sr-only peer"><div class="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div></label></div>
+          </div>
+          <div class="flex items-center justify-between">
+            <div><div class="text-sm text-gray-200">แจ้งเตือน Invoice เกินกำหนด</div><div class="text-xs text-gray-500">ส่งอีเมลอัตโนมัติ</div></div>
+            <label class="relative inline-flex cursor-pointer"><input type="checkbox" checked class="sr-only peer"><div class="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div></label>
+          </div>
+          <div class="flex items-center justify-between">
+            <div><div class="text-sm text-gray-200">GPS Geofence Alert</div><div class="text-xs text-gray-500">แจ้งเมื่อรถออกนอกเส้นทาง</div></div>
+            <label class="relative inline-flex cursor-pointer"><input type="checkbox" checked class="sr-only peer"><div class="w-9 h-5 bg-gray-600 rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div></label>
+          </div>
+        </div>
+        <button class="btn-primary mt-4 px-4 py-2 rounded-lg text-sm text-white">บันทึก</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+    </main>
+  </div>
+</div>
+
+
+<!-- ==================== MODALS ==================== -->
+<!-- New Order Modal -->
+<div id="newOrderModal" class="modal-overlay">
+  <div class="glass-light rounded-2xl p-6 w-full max-w-lg mx-4 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-bold text-white">สร้าง Transport Order ใหม่</h3>
+      <button onclick="hideModal('newOrderModal')" class="text-gray-500 hover:text-white text-xl">×</button>
+    </div>
+    <div class="space-y-4">
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">ลูกค้า *</label>
+        <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>-- เลือกลูกค้า --</option><option>บ.สยามเทรด จก.</option><option>ไทยอุตสาหกรรม จก.</option><option>ABC Co., Ltd.</option><option>เดลต้า โลจิสติกส์</option></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">ประเภทรถ</label>
+          <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>10 ล้อ</option><option>6 ล้อ</option><option>หัวลาก</option><option>รถเล็ก</option></select></div>
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">น้ำหนัก (ตัน)</label>
+          <input type="number" placeholder="0" class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+      </div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">จุดรับสินค้า *</label>
+        <input type="text" placeholder="ที่อยู่หรือชื่อสถานที่..." class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">จุดส่งสินค้า *</label>
+        <input type="text" placeholder="ที่อยู่ปลายทาง..." class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">วันที่รับ</label>
+          <input type="date" class="w-full px-3 py-2.5 rounded-lg text-sm" value="2024-05-14"></div>
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เวลารับ</label>
+          <input type="time" class="w-full px-3 py-2.5 rounded-lg text-sm" value="08:00"></div>
+      </div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">รายละเอียดสินค้า</label>
+        <textarea rows="2" placeholder="ประเภทสินค้า หมายเหตุ..." class="w-full px-3 py-2.5 rounded-lg text-sm resize-none"></textarea></div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="hideModal('newOrderModal')" class="flex-1 glass py-2.5 rounded-xl text-gray-300 text-sm">ยกเลิก</button>
+      <button onclick="createOrder()" class="flex-1 btn-orange py-2.5 rounded-xl text-white text-sm font-semibold">สร้าง Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Order Modal -->
+<div id="assignModal" class="modal-overlay">
+  <div class="glass-light rounded-2xl p-6 w-full max-w-md mx-4 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-bold text-white">Assign Vehicle & Driver</h3>
+      <button onclick="hideModal('assignModal')" class="text-gray-500 hover:text-white text-xl">×</button>
+    </div>
+    <div class="p-3 rounded-xl mb-4" style="background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.2);">
+      <div class="text-xs text-blue-400 font-semibold" id="assignOrderId">ORD-0089</div>
+      <div class="text-sm text-white mt-1">บ.สยามเทรด จก. — กทม → ชลบุรี</div>
+      <div class="text-xs text-gray-400">8 ตัน · 10 ล้อ · 14 พ.ค. 08:00</div>
+    </div>
+    <div class="space-y-4">
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เลือกรถ</label>
+        <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>-- เลือกรถที่ว่าง --</option><option>TK-004 | 10ล้อ | 10ตัน | ✅ เอกสารครบ</option><option>TK-006 | 6ล้อ | 5ตัน | ✅ เอกสารครบ</option><option>TK-009 | หัวลาก | 25ตัน | ✅ เอกสารครบ</option></select></div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เลือกคนขับ</label>
+        <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>-- เลือกคนขับที่ว่าง --</option><option>สุรชัย มั่งมี | ✅ ใบขับขี่ Valid</option><option>มานะ ขยัน | ✅ ใบขับขี่ Valid</option><option>สมหมาย ดีใจ | ⚠️ ใบขับขี่ 15วัน</option></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เวลาออก</label>
+          <input type="time" value="08:00" class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">ETA ปลายทาง</label>
+          <input type="time" value="14:00" class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+      </div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="hideModal('assignModal')" class="flex-1 glass py-2.5 rounded-xl text-gray-300 text-sm">ยกเลิก</button>
+      <button onclick="confirmAssign()" class="flex-1 btn-primary py-2.5 rounded-xl text-white text-sm font-semibold">Confirm Dispatch</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div id="paymentModal" class="modal-overlay">
+  <div class="glass-light rounded-2xl p-6 w-full max-w-md mx-4 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-bold text-white">บันทึกการรับชำระเงิน</h3>
+      <button onclick="hideModal('paymentModal')" class="text-gray-500 hover:text-white text-xl">×</button>
+    </div>
+    <div class="p-3 rounded-xl mb-4" style="background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.2);">
+      <div class="text-xs text-orange-400 font-semibold">INV-2024-0089</div>
+      <div class="text-sm text-white mt-1">บ.สยามเทรด จก.</div>
+      <div class="text-2xl font-bold text-white mt-1">฿9,095</div>
+    </div>
+    <div class="space-y-3">
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">จำนวนเงินที่รับ</label>
+        <input type="number" placeholder="0.00" class="w-full px-3 py-2.5 rounded-lg text-sm" value="9095"></div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">วิธีชำระเงิน</label>
+        <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>โอนเงิน</option><option>เช็ค</option><option>เงินสด</option></select></div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">วันที่รับ</label>
+        <input type="date" value="2024-05-14" class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เลขอ้างอิง</label>
+        <input type="text" placeholder="เลขที่โอน / เช็ค..." class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="hideModal('paymentModal')" class="flex-1 glass py-2.5 rounded-xl text-gray-300 text-sm">ยกเลิก</button>
+      <button onclick="confirmPayment()" class="flex-1 btn-orange py-2.5 rounded-xl text-white text-sm font-semibold">บันทึกการรับชำระ</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Invoice Modal -->
+<div id="newInvoiceModal" class="modal-overlay">
+  <div class="glass-light rounded-2xl p-6 w-full max-w-lg mx-4 fade-in">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-lg font-bold text-white">สร้าง Invoice</h3>
+      <button onclick="hideModal('newInvoiceModal')" class="text-gray-500 hover:text-white text-xl">×</button>
+    </div>
+    <div class="space-y-4">
+      <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เลือก Trip ที่สำเร็จ</label>
+        <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>TRP-0233 | ABC Co. | สมุทรปราการ→นคร | ✓ POD รับแล้ว</option><option>TRP-0230 | ไทยออยล์ | ระยอง→กทม | ✓ POD รับแล้ว</option></select></div>
+      <div class="p-3 rounded-xl" style="background:rgba(255,255,255,0.04);">
+        <div class="text-xs text-gray-500 mb-2 uppercase">รายการค่าบริการ</div>
+        <div class="flex justify-between text-sm text-gray-300 mb-1"><span>ค่าขนส่ง</span><span>฿30,000</span></div>
+        <div class="flex justify-between text-sm text-gray-300 mb-1"><span>ค่าช่วยขนลง</span><span>฿1,500</span></div>
+        <div class="border-t border-gray-700 my-2"></div>
+        <div class="flex justify-between text-sm text-gray-300 mb-1"><span>รวม</span><span>฿31,500</span></div>
+        <div class="flex justify-between text-sm text-gray-300 mb-1"><span>VAT 7%</span><span>฿2,205</span></div>
+        <div class="flex justify-between text-base font-bold text-white"><span>รวมทั้งสิ้น</span><span class="text-orange-400">฿33,705</span></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">วันที่ออก Invoice</label>
+          <input type="date" value="2024-05-14" class="w-full px-3 py-2.5 rounded-lg text-sm"></div>
+        <div><label class="text-xs text-gray-400 uppercase tracking-wider mb-1 block">เงื่อนไขชำระ</label>
+          <select class="w-full px-3 py-2.5 rounded-lg text-sm"><option>เงินสด</option><option>30 วัน</option><option>45 วัน</option><option>60 วัน</option></select></div>
+      </div>
+    </div>
+    <div class="flex gap-3 mt-5">
+      <button onclick="hideModal('newInvoiceModal')" class="flex-1 glass py-2.5 rounded-xl text-gray-300 text-sm">ยกเลิก</button>
+      <button onclick="createInvoice()" class="flex-1 btn-orange py-2.5 rounded-xl text-white text-sm font-semibold">ออก Invoice</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed bottom-6 right-6 z-50 hidden">
+  <div class="glass-light rounded-xl px-5 py-4 flex items-center gap-3 shadow-2xl fade-in" style="border-left: 4px solid #16a34a; min-width: 300px;">
+    <span id="toastIcon" class="text-xl">✅</span>
+    <div>
+      <div id="toastTitle" class="text-sm font-semibold text-white">สำเร็จ</div>
+      <div id="toastMsg" class="text-xs text-gray-400 mt-0.5">ดำเนินการเรียบร้อย</div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ==================== APP STATE ====================
+let currentPage = 'dashboard';
+let currentUser = { name: 'Admin User', role: 'Administrator', initials: 'AD' };
+
+// ==================== AUTH ====================
+function doLogin() {
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.getElementById('mainApp').classList.add('flex');
+  initCharts();
+  updateDateTime();
+  setInterval(updateDateTime, 1000);
+  setInterval(updateGpsTimer, 1000);
+}
+
+function quickLogin(role) {
+  const roles = {
+    admin: { name: 'Admin User', role: 'Administrator', initials: 'AD' },
+    dispatcher: { name: 'สมชัย Dispatcher', role: 'Dispatcher', initials: 'DS' },
+    accounting: { name: 'สุดา Accounting', role: 'Accounting', initials: 'AC' }
+  };
+  currentUser = roles[role];
+  document.getElementById('loginUser').value = role + '@logispro.th';
+  doLogin();
+}
+
+function doLogout() {
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('flex');
+  document.getElementById('loginPage').classList.remove('hidden');
+}
+
+// ==================== NAVIGATION ====================
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  const pageEl = document.getElementById('page-' + page);
+  if (pageEl) pageEl.classList.add('active');
+  const navEl = document.getElementById('nav-' + page);
+  if (navEl) navEl.classList.add('active');
+  currentPage = page;
+
+  // Update user info
+  document.getElementById('userName').textContent = currentUser.name;
+  document.getElementById('userRole').textContent = currentUser.role;
+  document.getElementById('userAvatar').textContent = currentUser.initials;
+
+  // Init page-specific charts
+  if (page === 'reports') setTimeout(initReportCharts, 100);
+}
+
+// ==================== MODALS ====================
+function showModal(id) {
+  document.getElementById(id).classList.add('show');
+}
+function hideModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// Click outside to close
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.classList.remove('show');
+  }
+});
+
+// ==================== ACTIONS ====================
+function createOrder() {
+  hideModal('newOrderModal');
+  showToast('✅', 'สร้าง Order สำเร็จ', 'ORD-2024-0092 ถูกสร้างแล้ว รอ Dispatch', '#16a34a');
+}
+
+function assignOrder(orderId) {
+  document.getElementById('assignOrderId').textContent = orderId;
+  showModal('assignModal');
+}
+
+function confirmAssign() {
+  hideModal('assignModal');
+  showToast('🚛', 'Dispatch สำเร็จ', 'มอบหมายรถและคนขับเรียบร้อยแล้ว', '#0ea5e9');
+}
+
+function confirmPayment() {
+  hideModal('paymentModal');
+  showToast('💰', 'บันทึกการรับชำระสำเร็จ', 'INV-2024-0089 ชำระแล้ว ฿9,095', '#f97316');
+}
+
+function createInvoice() {
+  hideModal('newInvoiceModal');
+  showToast('📄', 'ออก Invoice สำเร็จ', 'INV-2024-0092 ฿33,705 ส่ง Email แล้ว', '#f97316');
+}
+
+function setBillingTab(tab) {
+  ['all', 'pending', 'overdue', 'paid'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.className = el.className.replace('bg-blue-600 text-white', 'text-gray-400');
+  });
+  const active = document.getElementById('tab-' + tab);
+  if (active) active.className = active.className.replace('text-gray-400', 'bg-blue-600 text-white');
+}
+
+// ==================== TOAST ====================
+function showToast(icon, title, msg, color) {
+  const toast = document.getElementById('toast');
+  const border = toast.querySelector('.glass-light');
+  border.style.borderLeftColor = color;
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.remove('hidden');
+  setTimeout(() => toast.classList.add('hidden'), 4000);
+}
+
+// ==================== DATETIME ====================
+function updateDateTime() {
+  const now = new Date();
+  const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+  const el = document.getElementById('currentDateTime');
+  if (el) el.textContent = now.toLocaleString('th-TH', options);
+}
+
+let gpsSeconds = 30;
+function updateGpsTimer() {
+  gpsSeconds--;
+  if (gpsSeconds <= 0) gpsSeconds = 30;
+  const el = document.getElementById('gpsTimer');
+  if (el) el.textContent = gpsSeconds + 's';
+}
+
+// ==================== CHARTS ====================
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } } }
+};
+
+let dashCharts = {};
+
+function initCharts() {
+  // Delay so the dashboard page is visible and canvas has dimensions
+  setTimeout(_drawDashCharts, 80);
+}
+
+function _drawDashCharts() {
+  // Destroy previous instances if any (avoid duplicate chart error on re-login)
+  Object.values(dashCharts).forEach(c => { try { c.destroy(); } catch(e){} });
+  dashCharts = {};
+
+  // Donut
+  const donutCtx = document.getElementById('tripDonut');
+  if (donutCtx) {
+    dashCharts.donut = new Chart(donutCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['สำเร็จ', 'กำลังวิ่ง', 'กำหนดแล้ว', 'ปัญหา'],
+        datasets: [{ data: [18, 6, 8, 2], backgroundColor: ['#16a34a', '#0ea5e9', '#8b5cf6', '#dc2626'], borderWidth: 0, hoverOffset: 4 }]
+      },
+      options: { ...chartDefaults, cutout: '65%' }
+    });
+  }
+
+  // Bar
+  const barCtx = document.getElementById('revenueBar');
+  if (barCtx) {
+    dashCharts.bar = new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: ['8 พ.ค.', '9 พ.ค.', '10 พ.ค.', '11 พ.ค.', '12 พ.ค.', '13 พ.ค.', '14 พ.ค.'],
+        datasets: [{ label: 'รายได้ (฿)', data: [145000, 189000, 156000, 210000, 178000, 230000, 195000], backgroundColor: 'rgba(249,115,22,0.7)', borderRadius: 6 }]
+      },
+      options: { ...chartDefaults, scales: { x: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+    });
+  }
+
+  // Line
+  const lineCtx = document.getElementById('fleetLine');
+  if (lineCtx) {
+    dashCharts.line = new Chart(lineCtx, {
+      type: 'line',
+      data: {
+        labels: ['8', '9', '10', '11', '12', '13', '14'],
+        datasets: [{ label: 'Utilization %', data: [72, 78, 75, 82, 80, 85, 78], borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,0.1)', tension: 0.4, fill: true, pointBackgroundColor: '#0ea5e9', pointRadius: 4 }]
+      },
+      options: { ...chartDefaults, scales: { x: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { display: false } }, y: { min: 60, max: 100, ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+    });
+  }
+}
+
+function initReportCharts() {
+  const r1 = document.getElementById('monthlyRevenue');
+  if (r1 && !r1.dataset.init) {
+    r1.dataset.init = '1';
+    new Chart(r1, {
+      type: 'bar',
+      data: {
+        labels: ['1','2','3','4','5','6','7','8','9','10','11','12','13','14'],
+        datasets: [{ label: 'รายได้', data: [120000,145000,98000,167000,189000,143000,156000,145000,189000,156000,210000,178000,230000,195000], backgroundColor: 'rgba(14,165,233,0.6)', borderRadius: 4 }]
+      },
+      options: { ...chartDefaults, scales: { x: { ticks: { color: '#6b7280', font: { size: 9 } }, grid: { display: false } }, y: { ticks: { color: '#6b7280', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.05)' } } } }
+    });
+  }
+
+  const r2 = document.getElementById('statusOverview');
+  if (r2 && !r2.dataset.init) {
+    r2.dataset.init = '1';
+    new Chart(r2, {
+      type: 'doughnut',
+      data: {
+        labels: ['สำเร็จ', 'ตรงเวลา', 'สาย', 'ยกเลิก'],
+        datasets: [{ data: [228, 195, 33, 6], backgroundColor: ['#16a34a', '#0ea5e9', '#f97316', '#dc2626'], borderWidth: 0 }]
+      },
+      options: { ...chartDefaults, cutout: '60%' }
+    });
+  }
+}
+
+// ==================== INIT ====================
+// Show login by default
+document.addEventListener('DOMContentLoaded', function() {
+  updateDateTime();
+  // Auto login for demo
+  // doLogin();
+});
+</script>
+</body>
+</html>
